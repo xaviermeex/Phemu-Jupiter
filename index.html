@@ -1058,7 +1058,7 @@ function drawGlobePlain(e,ts){
 function esc(s){ return '"'+String(s).replace(/"/g,'""')+'"'; }
 document.getElementById('csvBtn').onclick=()=>{
   const head=['date','debut_local','fin_local','debut_TU','fin_TU','type','phenomene','sous_type','duree_min','chute_eclat_pct','impact','dist_centre_arcsec','dist_limbe_arcsec','jupiter_alt_deg','soleil_alt_deg','visibilite_site','source','delta_m_mag','debut_E5_TU','ecart_debut_E5_min'];
-  const L=[head.join(';')].concat(shown.map(e=>[fDate(e.t1),fTime(e.t1,1),fTime(e.t2,1),fUT(e.t1,1),fUT(e.t2,1),e.k,title(e)+(e.k==='DT'?' ('+[...sats(e)].map(s=>NAMES[s]).join(', ')+')':''),e.k==='DT'?e.cat:e.k==='TR'?(e.sh?'ombre':'satellite'):e.k==='GTR'?'':(SUBTXT[e.k][e.sub]||''),
+  const L=[head.join(';')].concat(shown.map(e=>[fDate(e.t1),fTime(e.t1,1),fTime(e.t2,1),fUT(e.t1,1),fUT(e.t2,1),e.k,title(e)+(e.k==='DT'?' ('+[...sats(e)].map(s=>NAMES[s]).join(', ')+')':''),e.k==='DT'?e.cat:e.k==='TR'?(e.sh?'ombre':'satellite'):e.k==='GTR'?'':e.k==='JE'?jeTxt(e):((SUBTXT[e.k]||{})[e.sub]||''),
     String(Math.round(e.dur*10)/10).replace('.',','),e.df===undefined?'':String(e.df).replace('.',','),e.imp===undefined?'':String(e.imp).replace('.',','),e.dc===undefined?'':String(e.dc).replace('.',','),e.dl===undefined?'':String(e.dl).replace('.',','),
     String(e.jup[1]).replace('.',','),String(e.sun[1]).replace('.',','),e.v.t,e.srcd||e.src,e.dm===undefined?'':String(e.dm).replace('.',','),e.e5?fUT(e.e5[0],1):'',e.e5?String(Math.round((e.e5[0]-e.t1)/6000)/10).replace('.',','):''].map(esc).join(';')));
   L.unshift('# site : '+SITE.name+' ('+SITE.lat+' ; '+SITE.lon+') — heures locales : '+tzLabel());
