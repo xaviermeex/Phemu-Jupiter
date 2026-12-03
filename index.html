@@ -544,7 +544,7 @@ function e5Fact(e){
   if(!e.e5) return e.src==='IMCCE' && (e.k==='OC'||e.k==='EC'||e.k==='TR') ? fact(t('Vérification par mon calcul (E5)'),t('non retrouvé')) : '';
   return fact(t('Vérification par mon calcul (E5)'),`${t('début')} ${fTime(e.e5[0],1)} <span class="small">(${sgnMin(e.e5[0]-e.t1)})</span><br>${t('fin')} ${fTime(e.e5[1],1)} <span class="small">(${sgnMin(e.e5[1]-e.t2)})</span>${e.e5.length>2?`<br>${t('impact')} ${nf(e.e5[2],2)} <span class="small">(IMCCE ${nf(e.imp,2)})</span>`:''}`); }
 let sortKey=(PF&&PF.sk)||'t1', sortDir=(PF&&PF.sd)||1, shown=[];
-function saveF(){ try{ localStorage.setItem('phemuFilters',JSON.stringify({types:[...F.types],dt:[...F.dt],sats:[...F.sats],vis:F.vis,future:F.future,df:F.df,from:fFrom.value,to:fTo.value,sk:sortKey,sd:sortDir,zoom:document.getElementById('zoom').value})); }catch(_){} }
+function saveF(){ try{ localStorage.setItem('phemuFilters',JSON.stringify({types:[...F.types],dt:[...F.dt],sats:[...F.sats],vis:F.vis,future:F.future,df:F.df,from:fFrom.value,to:fTo.value,sk:sortKey,sd:sortDir,zoom:document.getElementById('zoom').value,focus:(typeof FOCUS!=='undefined'&&FOCUS)?{today:!!FOCUS.today,zv:FOCUS.zv||'custom',a:FOCUS.a,b:FOCUS.b,nd:FOCUS.nd}:null})); }catch(_){} }
 document.querySelectorAll('#tbl th').forEach(th=>th.onclick=()=>{ const k=th.dataset.s; if(sortKey===k) sortDir=-sortDir; else {sortKey=k;sortDir=1;} renderTable(); saveF(); });
 function renderTable(){
   const kf={k:e=>e.k, src:e=>e.src, vis:e=>-e.vis, df:e=>e.df===undefined?-1:e.df, imp:e=>e.imp===undefined?9:e.imp, dc:e=>e.dc===undefined?-1:e.dc};
@@ -743,12 +743,12 @@ cv.addEventListener('mouseleave',()=>tip.style.display='none');
 cv.addEventListener('click',ev=>{ const e=hitAt(ev); if(e){tip.style.display='none'; openDetail(e);} });
 document.getElementById('zoom').onchange=ev=>{ const v=ev.target.value;
   if(v.startsWith('w')){ const n=+v.slice(1); let a=FOCUS?FOCUS.a:nightStartOf(NOW); if(a<T0||a>=T0+NDAYS*DAY) a=T0; a=Math.min(a,T0+(NDAYS-n)*DAY); setFocus({a,b:a+n*DAY,nd:n,today:false,zv:v}); }
-  else if(FOCUS) setFocus(null); else { geom=null; drawChart(); scrollToday(); } };
+  else if(FOCUS) setFocus(null); else { geom=null; drawChart(); scrollToday(); saveF(); } };
 function shiftFocus(dir){ if(!FOCUS) return; const n=FOCUS.nd; let a=FOCUS.a+dir*n*DAY; a=Math.max(T0,Math.min(a,T0+(NDAYS-n)*DAY)); setFocus({a,b:a+n*DAY,nd:n,today:false,zv:FOCUS.zv||'custom'}); }
 function scrollToday(){ if(!geom) return; const [dn]=xy(NOW); wrap.scrollLeft=Math.max(0,PAD.l+dn*geom.pxd-wrap.clientWidth*0.25); }
 const todayBtn=document.getElementById('todayBtn'), dFrom=document.getElementById('dFrom'), dTo=document.getElementById('dTo'), seasonBtn=document.getElementById('seasonBtn');
 dFrom.min=dTo.min='2026-05-09'; dFrom.max=dTo.max='2027-08-13';
-function setFocus(r){
+function setFocus(r,quiet){
   FOCUS=r; todayBtn.classList.toggle('on',!!(r&&r.today)); seasonBtn.style.display=r?'':'none';
   const zs=document.getElementById('zoom'); zs.value = r ? (r.zv||'custom') : (String(zs.value).startsWith('w')||zs.value==='custom' ? '0' : zs.value);
   document.getElementById('zPrev').style.display=document.getElementById('zNext').style.display=r?'':'none';
@@ -756,7 +756,7 @@ function setFocus(r){
     document.getElementById('rangeInfo').textContent=(r.nd>1?t('{0} nuits affichées',r.nd):t('{0} nuit affichée',r.nd))+' — '+t('la liste suit la même période'); }
   else document.getElementById('rangeInfo').textContent='';
   geom=null; refresh(); if(!r) scrollToday(); else wrap.scrollLeft=0;
-  if(r) document.getElementById('chartWrap').scrollIntoView({behavior:'smooth',block:'nearest'});
+  if(r&&!quiet) document.getElementById('chartWrap').scrollIntoView({behavior:'smooth',block:'nearest'});
 }
 todayBtn.onclick=()=>setFocus(Object.assign(focusRange(),{zv:'w3'}));
 document.getElementById('zPrev').onclick=()=>shiftFocus(-1); document.getElementById('zNext').onclick=()=>shiftFocus(1);
@@ -1274,6 +1274,12 @@ let pref=null; try{pref=localStorage.getItem('phemuMobile');}catch(_){}
 buildTR(); buildJE(); buildGTR(); computeMutIn();
 if(PF&&PF.zoom&&/^(0|4|8|16)$/.test(PF.zoom)) document.getElementById('zoom').value=PF.zoom;
 applySite(false);
+/* vue zoomée mémorisée : « Aujourd'hui + 2 nuits » et les vues de N nuits repartent de la nuit en cours ; les dates choisies sont reprises telles quelles */
+if(PF&&PF.focus){ try{ const f=PF.focus, END=T0+NDAYS*DAY;
+  if(f.today) setFocus(Object.assign(focusRange(),{zv:'w3'}),true);
+  else if(/^w\d+$/.test(f.zv)){ const n=+f.zv.slice(1); let a=nightStartOf(NOW); if(a<T0||a>=END) a=T0; a=Math.min(a,T0+(NDAYS-n)*DAY); setFocus({a,b:a+n*DAY,nd:n,today:false,zv:f.zv},true); }
+  else if(f.a>=T0&&f.b<=END&&f.b>f.a) setFocus({a:f.a,b:f.b,nd:f.nd,today:false},true);
+}catch(_){} }
 const langSel=document.getElementById('langSel'); langSel.innerHTML=Object.entries(LANGS).map(([k,v])=>`<option value="${k}"${k===LANG?' selected':''}>${v}</option>`).join('');
 langSel.onchange=()=>{ try{ localStorage.setItem('phemuLang',langSel.value); }catch(_){} const u=new URL(location.href); u.searchParams.delete('lang'); location.href=u.toString(); };
 document.getElementById('resetAll').onclick=ev=>{ ev.preventDefault(); if(!confirm(t('Effacer tous les réglages mémorisés (site, filtres, langue, Grande Tache Rouge, affichage) et revenir aux valeurs par défaut ?'))) return;
