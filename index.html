@@ -1228,7 +1228,15 @@ function wideWin(e){ if(RANGE==='night'){ const A=nightStartOf(e.tm); return [A,
   if(RANGE==='obs'){ const w=obsWin(e); if(w) return w; const A=nightStartOf(e.tm); return [A,A+DAY]; }
   if(RANGE==='h1') return [e.t1-3600000,e.t2+3600000]; if(RANGE==='h2') return [e.t1-7200000,e.t2+7200000];
   const s=seqOf(e); return [s.a-15*60000,s.b+15*60000]; }
-function jeInt(r){ const D=r[1],R=r[2]; return [D??(R-6*3600000), R??(D+6*3600000)]; }
+// intervalle où le satellite est réellement dans l'ombre de Jupiter.
+// Quand une seule des deux heures est connue, l'autre bout est masqué par le disque : avant l'opposition le satellite
+// disparaît dans l'ombre puis passe derrière Jupiter (il en ressort éclairé) ; après l'opposition il sort de derrière
+// Jupiter déjà dans l'ombre, puis réapparaît. On borne donc l'éclipse au passage derrière le disque (limite 4 h).
+function jeInt(r){ if(r._iv) return r._iv; const s=r[0], D=r[1], R=r[2]; let a=D, b=R;
+  const hid=ts=>{ const o=moonsLow(ts)[s-1]; return o.z>0 && o.x*o.x+(o.y*FLAT)**2<1; };
+  if(D!=null&&R==null){ b=D; const lim=D+4*3600000; while(b<lim&&!hid(b)) b+=60000; }
+  if(R!=null&&D==null){ a=R; const lim=R-4*3600000; while(a>lim&&!hid(a)) a-=60000; }
+  return (r._iv=[a,b]); }
 function prepWide(e){
   const [a,b]=WIDE; WOBJS=TRL.filter(o=>o.t1<b&&o.t2>a).map(o=>({k:o.sh?'S':'T',s:o.s,t1:o.t1,t2:o.t2}));
   WMUT=EV.filter(m=>(m.k==='OC'||m.k==='EC')&&m.t2>a&&m.t1<b); WJE=D.je.filter(r=>{ const [p,q]=jeInt(r); return q>a&&p<b; });
