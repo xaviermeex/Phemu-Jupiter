@@ -569,9 +569,13 @@ function recomputeVis(){
   for(const e of EV){
     const a=[altOf(e.t1),altOf(e.tm),altOf(e.t2)];
     e.sun=a.map(v=>Math.round(v.s*10)/10); e.jup=a.map(v=>Math.round(v.j*10)/10);
-    if(e.k==='DT'||e.k==='TR'||e.k==='GTR'||e.k==='JE'){ let ok=0,n=0,f=null,l=null; for(let t=e.t1;t<=e.t2;t+=120000){ const v=altOf(t); n++; if(v.s<-12&&v.j>JMIN){ ok++; if(f===null) f=t; l=t; } }
+    { let ok=0,n=0,f=null,l=null; const tl=[]; for(let t=e.t1;t<e.t2;t+=120000) tl.push(t); tl.push(e.t2);   // l'instant final est toujours inclus
+      for(const t of tl){ const v=altOf(t); n++; if(v.s<-12&&v.j>JMIN){ ok++; if(f===null) f=t; l=t; } }
       e.nightfrac=n?ok/n:0; e.nightwin=f!==null?[f,l]:null; }
-    e.v=visOf(e); e.vis=e.v.night?2:(e.v.up?1:0);
+    e.v=visOf(e);
+    // phénomène mutuel dont le maximum n'est pas observable mais dont une partie l'est : on le signale « en partie de nuit »
+    if((e.k==='OC'||e.k==='EC')&&!e.v.night&&e.nightfrac>0) e.v={c:'v-ok',t:t('En partie de nuit ({0} %)',Math.max(1,Math.round(e.nightfrac*100))),night:true,up:true};
+    e.vis=e.v.night?2:(e.v.up?1:0);
     if(e.k==='DT'||e.k==='TR'||e.k==='GTR'||e.k==='JE'){ let tw=e.v.night; if(!tw) for(let t=e.t1;t<=e.t2;t+=300000){ const v=altOf(t); if(v.s<-6&&v.j>JMIN){ tw=true; break; } } e.v.twil=tw; }
     else e.v.twil = e.v.night || (e.sun[1]<-6 && e.jup[1]>JMIN);
   }
